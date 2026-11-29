@@ -1,0 +1,4 @@
+{"component":"go-host","event":"gas.start","timestamp":"2026-11-26T01:13:48.643689069Z","trace_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+{"component":"go-host","event":"gas.spec.validated","timestamp":"2026-11-26T01:13:48.643790422Z","trace_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+{"component":"go-host","event":"gas.diff.prepared","timestamp":"2026-11-26T01:13:48.643834228Z","trace_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+{"component":"go-host","elapsed_ms":0,"error":"","event":"gas.end","status":"ok","timestamp":"2026-11-26T01:13:48.643837563Z","trace_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}

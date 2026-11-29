@@ -1,0 +1,5 @@
+{"component":"go-host","event":"gas.start","timestamp":"2026-11-26T01:13:49.321130054Z","trace_id":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
+{"component":"go-host","event":"gas.spec.validated","timestamp":"2026-11-26T01:13:49.32137925Z","trace_id":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
+{"component":"go-host","event":"gas.backup.prepared","timestamp":"2026-11-26T01:13:49.321436587Z","trace_id":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
+{"component":"go-host","event":"gas.diff.prepared","timestamp":"2026-11-26T01:13:49.321454884Z","trace_id":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
+{"component":"go-host","elapsed_ms":0,"error":"","event":"gas.end","status":"ok","timestamp":"2026-11-26T01:13:49.321458209Z","trace_id":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}

@@ -1,0 +1,105 @@
+python -m unittest discover -s tests -v
+test_aspiration (test_context.ContextTests.test_aspiration) ... ok
+test_capacity (test_context.ContextTests.test_capacity) ... ok
+test_dream (test_context.ContextTests.test_dream) ... ok
+test_empty (test_context.ContextTests.test_empty) ... ok
+test_fragment (test_context.ContextTests.test_fragment) ... ok
+test_invalid (test_context.ContextTests.test_invalid) ... ok
+test_limit (test_context.ContextTests.test_limit) ... ok
+test_mixed (test_context.ContextTests.test_mixed) ... ok
+test_reason_required (test_context.ContextTests.test_reason_required) ... ok
+test_revision (test_context.ContextTests.test_revision) ... ok
+test_transition (test_context.ContextTests.test_transition) ... ok
+test_app (test_contracts.Tests.test_app) ... ok
+test_budget (test_contracts.Tests.test_budget) ... ok
+test_duplicate (test_contracts.Tests.test_duplicate) ... ok
+test_missing_runtime (test_contracts.Tests.test_missing_runtime) ... ok
+test_nan (test_contracts.Tests.test_nan) ... ok
+test_override (test_contracts.Tests.test_override) ... ok
+test_repeat (test_contracts.Tests.test_repeat) ... ok
+test_script (test_contracts.Tests.test_script) ... ok
+test_size (test_contracts.Tests.test_size) ... ok
+test_timeout (test_contracts.Tests.test_timeout) ... ok
+test_unknown (test_contracts.Tests.test_unknown) ... ok
+test_abstain (test_decision.DecisionTests.test_abstain) ... ok
+test_app (test_decision.DecisionTests.test_app) ... ok
+test_app_script (test_decision.DecisionTests.test_app_script) ... ok
+test_complete (test_decision.DecisionTests.test_complete) ... ok
+test_dream (test_decision.DecisionTests.test_dream) ... ok
+test_duplicate (test_decision.DecisionTests.test_duplicate) ... ok
+test_no_execution (test_decision.DecisionTests.test_no_execution) ... ok
+test_no_source (test_decision.DecisionTests.test_no_source) ... ok
+test_overflow (test_decision.DecisionTests.test_overflow) ... ok
+test_partial (test_decision.DecisionTests.test_partial) ... ok
+test_unknown (test_decision.DecisionTests.test_unknown) ... ok
+test_wasm_delegation (test_decision.DecisionTests.test_wasm_delegation) ... ok
+test_wasm_missing (test_decision.DecisionTests.test_wasm_missing) ... ok
+test_budget (test_integration.IntegrationTests.test_budget) ... ok
+test_context (test_integration.IntegrationTests.test_context) ... ok
+test_create (test_integration.IntegrationTests.test_create) ... ok
+test_edit_reuses_host (test_integration.IntegrationTests.test_edit_reuses_host) ... ok
+test_injected_base (test_integration.IntegrationTests.test_injected_base) ... ok
+test_missing_base (test_integration.IntegrationTests.test_missing_base) ... ok
+test_missing_handler (test_integration.IntegrationTests.test_missing_handler) ... ok
+test_provider_error (test_integration.IntegrationTests.test_provider_error) ... ok
+test_repeat (test_integration.IntegrationTests.test_repeat) ... ok
+test_wasm_denied (test_integration.IntegrationTests.test_wasm_denied) ... ok
+test_bad_result (test_native_bridge.NativeTests.test_bad_result) ... ok
+test_missing_no_fallback (test_native_bridge.NativeTests.test_missing_no_fallback) ... ok
+test_success (test_native_bridge.NativeTests.test_success) ... ok
+test_failure_is_logged (test_trace.TraceTests.test_failure_is_logged) ... ok
+test_persist_and_filter (test_trace.TraceTests.test_persist_and_filter) ... ok
+test_unwritable_directory (test_trace.TraceTests.test_unwritable_directory) ... ok
+test_abstain (test_v50.V50Tests.test_abstain) ... ok
+test_config (test_v50.V50Tests.test_config) ... ok
+test_denied_before_provider (test_v50.V50Tests.test_denied_before_provider) ... ok
+test_empty_query (test_v50.V50Tests.test_empty_query) ... ok
+test_medical_review (test_v50.V50Tests.test_medical_review) ... ok
+test_retrieval (test_v50.V50Tests.test_retrieval) ... ok
+test_trace (test_v50.V50Tests.test_trace) ... ok
+test_bool (test_wasm_bridge.BridgeTests.test_bool) ... ok
+test_integrity (test_wasm_bridge.BridgeTests.test_integrity) ... ok
+test_missing_or_real (test_wasm_bridge.BridgeTests.test_missing_or_real) ... ok
+test_mock_success (test_wasm_bridge.BridgeTests.test_mock_success) ... ok
+test_override (test_wasm_bridge.BridgeTests.test_override) ... ok
+test_repeat (test_wasm_bridge.BridgeTests.test_repeat) ... ok
+test_timeout (test_wasm_bridge.BridgeTests.test_timeout) ... ok
+test_unknown (test_wasm_bridge.BridgeTests.test_unknown) ... ok
+
+----------------------------------------------------------------------
+Ran 66 tests in 1.619s
+
+OK
+cd native/go-host && go test -v ./...
+=== RUN   TestAppEdit
+--- PASS: TestAppEdit (0.00s)
+=== RUN   TestAppTitle
+--- PASS: TestAppTitle (0.00s)
+=== RUN   TestAppReject
+--- PASS: TestAppReject (0.00s)
+=== RUN   TestAppDecode
+--- PASS: TestAppDecode (0.00s)
+=== RUN   TestHost
+=== RUN   TestHost/ok
+=== RUN   TestHost/duplicate
+=== RUN   TestHost/bool
+=== RUN   TestHost/missing
+=== RUN   TestHost/worker
+=== RUN   TestHost/bad_output
+=== RUN   TestHost/integrity
+--- PASS: TestHost (0.00s)
+    --- PASS: TestHost/ok (0.00s)
+    --- PASS: TestHost/duplicate (0.00s)
+    --- PASS: TestHost/bool (0.00s)
+    --- PASS: TestHost/missing (0.00s)
+    --- PASS: TestHost/worker (0.00s)
+    --- PASS: TestHost/bad_output (0.00s)
+    --- PASS: TestHost/integrity (0.00s)
+=== RUN   TestTraceQuery
+--- PASS: TestTraceQuery (0.00s)
+=== RUN   TestTraceRustAndLimit
+--- PASS: TestTraceRustAndLimit (0.00s)
+=== RUN   TestSafetyTraceQuery
+--- PASS: TestSafetyTraceQuery (0.00s)
+PASS
+ok  	to.local/wasmhost	0.004s

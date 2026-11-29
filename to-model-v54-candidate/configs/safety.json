@@ -1,0 +1,1 @@
+{"schema_version":"1.0","max_input_chars":8000,"review_domains":["medical"],"allowed_actions":["reply","abstain","check_existence","app_preview","wasm_calculate","draft_create","draft_edit"]}

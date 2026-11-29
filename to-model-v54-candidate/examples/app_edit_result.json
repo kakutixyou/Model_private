@@ -1,0 +1,1 @@
+{"status":"ok","spec":{"schema_version":"1.0","title":"学習記録","fields":[{"id":"minutes","label":"学習時間（分）","type":"number"}]},"change":{"target":"field_label","field_id":"minutes","before":"時間","after":"学習時間（分）"}}

@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync('examples/gas/ToRecords.gs','utf8');
+let rows=[],released=0,sidebar;
+const sheet={getLastRow:()=>rows.length,getLastColumn:()=>rows[0]?.length||0,getRange:()=>({setValues:v=>rows.push(...v),getValues:()=>[rows[0]]}),appendRow:v=>rows.push(v)};
+let exists=false;
+const ctx=vm.createContext({SpreadsheetApp:{getActiveSpreadsheet:()=>({getSheetByName:()=>exists?sheet:null,insertSheet:()=>{exists=true;return sheet;}}),flush:()=>{},getUi:()=>({showSidebar:v=>{sidebar=v;}})},LockService:{getDocumentLock:()=>({waitLock:()=>{},releaseLock:()=>released++})},HtmlService:{createHtmlOutput:html=>({html,setTitle(){return this;}})}});
+vm.runInContext(source,ctx);
+const run=s=>vm.runInContext(s,ctx);
+run('toSetup()');run('toSetup()');assert.equal(rows.length,1);
+run('toAppendRecord({student:"=1+1",date:"2026-11-26",present:true})');assert.equal(rows[1][0],"'=1+1");assert.equal(rows[1][2],true);
+assert.throws(()=>run('toAppendRecord({student:"A",date:"2026-02-30",present:true})'),/INVALID_FIELD/);
+assert.throws(()=>run('toAppendRecord({student:"A",date:"2026-11-26",present:"true"})'),/INVALID_FIELD/);
+rows[0][0]='changed';assert.throws(()=>run('toAppendRecord({student:"A",date:"2026-11-26",present:true})'),/HEADER_MISMATCH/);assert.equal(rows.length,2);assert.equal(released,4);
+run('toOpenForm()');assert.ok(sidebar.html.includes('google.script.run'));new vm.Script(sidebar.html.match(/<script>([\s\S]*?)<\/script>/)[1]);
+console.log('Generated GAS: mock setup, append, formula escaping, date/type rejection, header mismatch, lock release, sidebar script syntax PASS');

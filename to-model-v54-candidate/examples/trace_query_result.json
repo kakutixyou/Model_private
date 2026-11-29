@@ -1,0 +1,19 @@
+{
+  "rows": [
+    {
+      "timestamp": "2026-11-25T23:55:18.27134081Z",
+      "trace_id": "dd3087e804705cbf8cdb316e1880f345",
+      "component": "go-host",
+      "event": "host.end",
+      "status": "failed",
+      "error": "RUNTIME_UNAVAILABLE",
+      "elapsed_ms": 0
+    }
+  ],
+  "invalid_rows": 0,
+  "diagnosis": {
+    "RUNTIME_UNAVAILABLE": "ホストまたはWorkerの配置・実行ファイルを確認"
+  },
+  "files_scanned": 1,
+  "partial": false
+}

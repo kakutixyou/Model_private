@@ -1,0 +1,1 @@
+{"spec":{"schema_version":"1.0","title":"出欠管理","fields":[{"id":"student","label":"氏名","type":"text"},{"id":"date","label":"日付","type":"date"},{"id":"present","label":"出席","type":"boolean"}]}}

@@ -1,0 +1,22 @@
+=== RUN   TestHost
+=== RUN   TestHost/ok
+=== RUN   TestHost/duplicate
+=== RUN   TestHost/bool
+=== RUN   TestHost/missing
+=== RUN   TestHost/worker
+=== RUN   TestHost/bad_output
+=== RUN   TestHost/integrity
+--- PASS: TestHost (0.00s)
+    --- PASS: TestHost/ok (0.00s)
+    --- PASS: TestHost/duplicate (0.00s)
+    --- PASS: TestHost/bool (0.00s)
+    --- PASS: TestHost/missing (0.00s)
+    --- PASS: TestHost/worker (0.00s)
+    --- PASS: TestHost/bad_output (0.00s)
+    --- PASS: TestHost/integrity (0.00s)
+=== RUN   TestTraceQuery
+--- PASS: TestTraceQuery (0.00s)
+=== RUN   TestTraceRustAndLimit
+--- PASS: TestTraceRustAndLimit (0.00s)
+PASS
+ok  	to.local/wasmhost	0.004s

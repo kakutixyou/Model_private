@@ -1,0 +1,1 @@
+{"schema_version":"1.0","title":"学習時間記録","fields":[{"id":"date","label":"日付","type":"date"},{"id":"minutes","label":"学習時間（分）","type":"number"}]}

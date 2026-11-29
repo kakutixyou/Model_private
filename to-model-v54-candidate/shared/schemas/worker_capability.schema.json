@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "worker_id",
+    "capabilities",
+    "available_memory_mb"
+  ],
+  "properties": {
+    "worker_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "available_memory_mb": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "relative_speed": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "default": 1
+    },
+    "available_slots": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 1
+    },
+    "online": {
+      "type": "boolean",
+      "default": true
+    },
+    "consent": {
+      "type": "boolean",
+      "default": false
+    },
+    "external": {
+      "type": "boolean",
+      "default": true
+    },
+    "allowed_operations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true,
+      "default": []
+    }
+  }
+}

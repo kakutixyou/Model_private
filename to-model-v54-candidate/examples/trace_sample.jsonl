@@ -1,0 +1,2 @@
+{"component":"go-host","event":"host.start","timestamp":"2026-11-25T23:55:18.270673032Z","trace_id":"dd3087e804705cbf8cdb316e1880f345"}
+{"component":"go-host","elapsed_ms":0,"error":"RUNTIME_UNAVAILABLE","event":"host.end","status":"failed","timestamp":"2026-11-25T23:55:18.27134081Z","trace_id":"dd3087e804705cbf8cdb316e1880f345"}

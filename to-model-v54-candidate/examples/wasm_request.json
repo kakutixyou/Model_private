@@ -1,0 +1,9 @@
+{
+  "schema_version": "1.0",
+  "capability": "wasm.calculate",
+  "input": {
+    "module_id": "add",
+    "a": 20,
+    "b": 22
+  }
+}

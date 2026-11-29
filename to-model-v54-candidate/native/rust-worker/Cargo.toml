@@ -1,0 +1,9 @@
+[package]
+name = "to-wasm-worker"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+wasmtime = "31"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+hex = "0.4"
