@@ -1,0 +1,195 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace __NAMESPACE__
+{
+    public sealed class ToVillageLife : MonoBehaviour
+    {
+        public Transform resident;
+        public Transform creature;
+        public Transform[] gardens;
+        public string areaId;
+        public string creatureName;
+        private static readonly HashSet<string> team = new HashSet<string>();
+        private static readonly Dictionary<string, int> planting = new Dictionary<string, int>();
+        private static int day = 1;
+        private static int berries = 1;
+        private static string latestCompanion = "";
+        private static int training = 0;
+        private int energy = 8;
+        private int wildEnergy;
+        private bool battling;
+        private string message = "";
+        private GUIStyle panel;
+
+        public bool Battling => battling;
+        public bool AreaRecruited => team.Contains(areaId);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetSession()
+        {
+            team.Clear();
+            planting.Clear();
+            day = 1;
+            berries = 1;
+            latestCompanion = "";
+            training = 0;
+        }
+
+        private void Update()
+        {
+            if (battling)
+            {
+                if (Pressed(1)) Turn(1);
+                else if (Pressed(2)) Turn(2);
+                else if (Pressed(3)) Turn(3);
+                else if (Pressed(4))
+                {
+                    battling = false;
+                    message = "You stepped away.";
+                }
+                return;
+            }
+
+            if (Near(resident) && Pressed(5))
+            {
+                energy = 8;
+                day++;
+                message = "Rested. Plants have had a day to grow.";
+                return;
+            }
+            if (!Pressed(0)) return;
+            if (Near(resident))
+            {
+                message = "Plant with E. Rest here with R. Challenge a creature with E.";
+                return;
+            }
+            for (int i = 0; i < gardens.Length; i++)
+            {
+                if (!Near(gardens[i])) continue;
+                string key = areaId + "/" + i;
+                if (!planting.TryGetValue(key, out int when))
+                {
+                    planting[key] = day;
+                    message = "Planted a seed. Come back tomorrow.";
+                }
+                else if (day > when)
+                {
+                    planting.Remove(key);
+                    berries += 2;
+                    message = "Harvested two berries.";
+                }
+                else message = "This seed needs another day.";
+                return;
+            }
+            if (!Near(creature)) return;
+            if (AreaRecruited)
+            {
+                if (berries == 0)
+                {
+                    message = "Grow berries to train your team.";
+                }
+                else if (training >= 3)
+                {
+                    message = "Your team has fully trained.";
+                }
+                else
+                {
+                    berries--;
+                    training++;
+                    message = "Shared a berry. Team training: " + training + "/3.";
+                }
+                return;
+            }
+            if (energy < 1)
+            {
+                message = "Rest with the resident before trying again.";
+                return;
+            }
+            battling = true;
+            wildEnergy = 6;
+            message = "A resonance challenge with " + creatureName + "!";
+        }
+
+        private bool Near(Transform target)
+        {
+            var offset = target.position - transform.position;
+            return offset.x * offset.x + offset.z * offset.z <= 2.25f;
+        }
+
+        private void Turn(int choice)
+        {
+            if (choice == 3 && berries == 0)
+            {
+                message = "No berries. Grow some in a garden.";
+                return;
+            }
+
+            if (choice == 3) berries--;
+            int strength = choice == 3 ? 4 : choice == 2 ? 1 : team.Count > 0 ? 3 + training / 2 : 2;
+            wildEnergy = Mathf.Max(0, wildEnergy - strength);
+            if (wildEnergy == 0)
+            {
+                team.Add(areaId);
+                latestCompanion = creatureName;
+                battling = false;
+                message = creatureName + " joined your team!";
+                return;
+            }
+            energy = Mathf.Max(0, energy - (choice == 2 || choice == 3 ? 1 : 3));
+            message = choice == 2 ? "Steady stance." : "Resonance increased.";
+            if (energy == 0)
+            {
+                battling = false;
+                message = "Out of energy. Return to the resident and rest.";
+            }
+        }
+
+        private static bool Pressed(int action)
+        {
+#if ENABLE_LEGACY_INPUT_MANAGER
+            switch (action)
+            {
+                case 0: return Input.GetKeyDown(KeyCode.E);
+                case 1: return Input.GetKeyDown(KeyCode.Alpha1);
+                case 2: return Input.GetKeyDown(KeyCode.Alpha2);
+                case 3: return Input.GetKeyDown(KeyCode.Alpha3);
+                case 4: return Input.GetKeyDown(KeyCode.Backspace);
+                case 5: return Input.GetKeyDown(KeyCode.R);
+            }
+#elif ENABLE_INPUT_SYSTEM
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            if (keyboard == null) return false;
+            switch (action)
+            {
+                case 0: return keyboard.eKey.wasPressedThisFrame;
+                case 1: return keyboard.digit1Key.wasPressedThisFrame;
+                case 2: return keyboard.digit2Key.wasPressedThisFrame;
+                case 3: return keyboard.digit3Key.wasPressedThisFrame;
+                case 4: return keyboard.backspaceKey.wasPressedThisFrame;
+                case 5: return keyboard.rKey.wasPressedThisFrame;
+            }
+#endif
+            return false;
+        }
+
+        private void OnGUI()
+        {
+            if (panel == null)
+            {
+                panel = new GUIStyle(GUI.skin.box) { fontSize = 14, alignment = TextAnchor.MiddleLeft };
+                panel.padding.left = 12;
+            }
+
+            GUI.Box(new Rect(16, 60, 330, 34),
+                $"Day {day}   Energy {energy}/8   Berries {berries}   Team {team.Count}", panel);
+            string hint = battling
+                ? $"{creatureName}: {wildEnergy}/6   [1] Focus  [2] Guard  [3] Berry  [Backspace] Leave"
+                : "[E] Interact  [R] Rest near resident" + (team.Count > 0 ? "  |  Ally: " + latestCompanion + " (training " + training + ")" : "");
+            float width = Mathf.Min(560, Screen.width - 32);
+            GUI.Box(new Rect(16, Screen.height - 100, width, 34), hint, panel);
+            if (message.Length != 0)
+                GUI.Box(new Rect(16, Screen.height - 61, width, 34), message, panel);
+        }
+    }
+}

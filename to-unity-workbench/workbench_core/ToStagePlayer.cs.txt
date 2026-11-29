@@ -1,0 +1,156 @@
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace __NAMESPACE__
+{
+    [RequireComponent(typeof(CharacterController))]
+    public sealed class ToStagePlayer : MonoBehaviour
+    {
+        [SerializeField] private float speed = 5f;
+        public Transform[] collectibles;
+        public Transform[] checkpoints;
+        public Transform[] hazards;
+        public Transform exit;
+        public Camera viewer;
+        public ToVillageLife village;
+#if TO_HISTORY
+        public ToHistoryAdventure history;
+#endif
+        public string stageNumber;
+        public string nextScenePath;
+        public int nextSceneIndex;
+
+        private CharacterController motor;
+        private Vector3 respawn;
+        private Vector3 cameraOffset;
+        private int remaining;
+        private bool cleared;
+        private bool advancing;
+        private GUIStyle display;
+
+        private void Awake()
+        {
+            if (viewer == null || exit == null)
+            {
+                enabled = false;
+                return;
+            }
+            motor = GetComponent<CharacterController>();
+            respawn = transform.position;
+            remaining = collectibles.Length;
+            cameraOffset = viewer.transform.position - transform.position;
+        }
+
+        private void Update()
+        {
+            bool locked = village != null && village.Battling;
+#if TO_HISTORY
+            locked = locked || (history != null && history.BlocksMovement);
+#endif
+            var axes = locked ? Vector2.zero : ReadMovement();
+            motor.SimpleMove(Vector3.ClampMagnitude(new Vector3(axes.x, 0f, axes.y), 1f) * speed);
+            if (transform.position.y < -3f)
+                ResetPosition();
+
+            foreach (var pickup in collectibles)
+            {
+                if (pickup.gameObject.activeSelf && IsNear(pickup, 0.61f))
+                {
+                    pickup.gameObject.SetActive(false);
+                    remaining--;
+                }
+            }
+            foreach (var checkpoint in checkpoints)
+            {
+                if (IsNear(checkpoint, 0.55f))
+                    respawn = new Vector3(checkpoint.position.x, 0.97f, checkpoint.position.z);
+            }
+            foreach (var hazard in hazards)
+            {
+                if (IsNear(hazard, 0.55f))
+                {
+                    ResetPosition();
+                    break;
+                }
+            }
+#if TO_HISTORY
+            if (history != null) return;
+#endif
+            if (remaining == 0 && (village == null || village.AreaRecruited) && IsNear(exit, 0.72f))
+                cleared = true;
+
+            if (!advancing && cleared && nextScenePath.Length > 0 && ConfirmPressed())
+            {
+                advancing = true;
+#if UNITY_EDITOR
+                UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                    nextScenePath, new LoadSceneParameters(LoadSceneMode.Single));
+#else
+                SceneManager.LoadScene(nextSceneIndex);
+#endif
+            }
+        }
+
+        private void LateUpdate()
+        {
+            viewer.transform.position = transform.position + cameraOffset;
+        }
+
+        private bool IsNear(Transform marker, float radius)
+        {
+            var offset = marker.position - transform.position;
+            return Mathf.Abs(offset.y) <= 1.5f && offset.x * offset.x + offset.z * offset.z <= radius * radius;
+        }
+
+        private void ResetPosition()
+        {
+            motor.enabled = false;
+            transform.position = respawn;
+            motor.enabled = true;
+        }
+
+        private static Vector2 ReadMovement()
+        {
+#if ENABLE_LEGACY_INPUT_MANAGER
+            return new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
+#elif ENABLE_INPUT_SYSTEM
+            var keys = UnityEngine.InputSystem.Keyboard.current;
+            if (keys == null) return Vector2.zero;
+            return new Vector2(
+                (keys.dKey.isPressed || keys.rightArrowKey.isPressed ? 1 : 0) -
+                (keys.aKey.isPressed || keys.leftArrowKey.isPressed ? 1 : 0),
+                (keys.wKey.isPressed || keys.upArrowKey.isPressed ? 1 : 0) -
+                (keys.sKey.isPressed || keys.downArrowKey.isPressed ? 1 : 0));
+#else
+            return Vector2.zero;
+#endif
+        }
+
+        private static bool ConfirmPressed()
+        {
+#if ENABLE_LEGACY_INPUT_MANAGER
+            return Input.GetKeyDown(KeyCode.Return);
+#elif ENABLE_INPUT_SYSTEM
+            return UnityEngine.InputSystem.Keyboard.current?.enterKey.wasPressedThisFrame == true;
+#else
+            return false;
+#endif
+        }
+
+        private void OnGUI()
+        {
+#if TO_HISTORY
+            if (history != null) return;
+#endif
+            if (display == null)
+            {
+                display = new GUIStyle(GUI.skin.box) { fontSize = 15, alignment = TextAnchor.MiddleLeft };
+                display.padding.left = 12;
+            }
+            string instruction = remaining > 0 ? $"Collect {remaining} light shards" : "Find the exit";
+            if (remaining == 0 && village != null && !village.AreaRecruited) instruction = "Befriend the creature first";
+            if (cleared) instruction = nextScenePath.Length > 0 ? "Stage clear! Enter: next stage" : "All stages cleared";
+            GUI.Box(new Rect(16, 16, 300, 38), $"{stageNumber}    {instruction}", display);
+        }
+    }
+}

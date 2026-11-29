@@ -1,0 +1,186 @@
+#if UNITY_EDITOR
+using System;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace __NAMESPACE__.EditorTools
+{
+    public static partial class ToWorkbenchSetup
+    {
+        [Serializable]
+        private sealed class AreaHistory
+        {
+            public string theme;
+            public string[] exits;
+            public HistoryEncounter[] encounters;
+            public HistoryTalk talk;
+            public HistoryDecoration[] decorations;
+        }
+
+        [Serializable]
+        private sealed class HistoryDecoration
+        {
+            public string kind;
+            public int[] cell;
+        }
+
+        private static void CreateHistoryPrefabs()
+        {
+            var temporary = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            try
+            {
+                if (!SceneManager.SetActiveScene(temporary))
+                    throw new InvalidOperationException("Could not activate the prefab preview scene.");
+
+                Marker("HistoryOpponent", PrimitiveType.Capsule, new Vector3(.75f, .94f, .75f),
+                    MaterialAsset("HistoryOpponent", new Color(.82f, .33f, .23f)));
+                Marker("HistoryGuide", PrimitiveType.Capsule, new Vector3(.75f, .94f, .75f),
+                    MaterialAsset("HistoryGuide", new Color(.25f, .85f, .65f)));
+
+                Marker("HistoryMound", PrimitiveType.Cylinder, new Vector3(1.55f, .52f, 1.55f),
+                    MaterialAsset("HistoryMound", new Color(.28f, .57f, .28f)));
+                var walls = MaterialAsset("SenshindoWalls", new Color(.69f, .48f, .29f));
+                var roof = MaterialAsset("SenshindoRoof", new Color(.22f, .35f, .38f));
+                var structure = new GameObject("Senshindo");
+                Geometry(PrimitiveType.Cube, "Hall", structure.transform,
+                    new Vector3(0f, .52f, 0f), new Vector3(1.2f, 1.04f, .9f), walls, false);
+                Geometry(PrimitiveType.Cube, "Roof", structure.transform,
+                    new Vector3(0f, 1.07f, 0f), new Vector3(1.5f, .17f, 1.13f), roof, false);
+                Geometry(PrimitiveType.Cube, "Entry", structure.transform,
+                    new Vector3(0f, .30f, -.48f), new Vector3(.37f, .60f, .08f), roof, false);
+                SavePrefab(structure);
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(temporary, true);
+            }
+        }
+
+        private static (Material floor, Material wall) HistoryPalette(Stage stage)
+        {
+            Color floor;
+            Color wall;
+            switch (stage.history.theme)
+            {
+                case "tombs":
+                    floor = new Color(.22f, .36f, .25f);
+                    wall = new Color(.37f, .43f, .32f);
+                    break;
+                case "battlefield":
+                    floor = new Color(.40f, .28f, .20f);
+                    wall = new Color(.36f, .20f, .14f);
+                    break;
+                case "cave":
+                    floor = new Color(.22f, .22f, .31f);
+                    wall = new Color(.28f, .30f, .45f);
+                    break;
+                default:
+                    floor = new Color(.46f, .55f, .60f);
+                    wall = new Color(.40f, .47f, .56f);
+                    break;
+            }
+
+            return (MaterialAsset(stage.id + "_ground", floor), MaterialAsset(stage.id + "_walls", wall));
+        }
+
+        private static HistoryRoute Route(Spec spec, string id)
+        {
+            int index = Array.FindIndex(spec.stages, stage => stage.id == id);
+            if (index < 0)
+                throw new InvalidOperationException("Missing area: " + id);
+            return new HistoryRoute
+            {
+                area = id,
+                name = spec.stages[index].name,
+                scenePath = ScenePath(spec.stages[index]),
+                buildIndex = index
+            };
+        }
+
+        private static void ConfigureHistory(Spec spec, Stage stage, Scene scene, Transform parent, ToStagePlayer player, Material accent)
+        {
+            var history = player.gameObject.AddComponent<ToHistoryAdventure>();
+            history.areaId = stage.id;
+            history.areaName = stage.name;
+            history.gate = player.exit;
+            history.gate.name = "エリア案内所";
+            history.routes = Array.ConvertAll(stage.history.exits, id => Route(spec, id));
+
+            history.encounters = stage.history.encounters;
+            foreach (var encounter in history.encounters)
+            {
+                bool mound = encounter.appearance == "mound";
+                encounter.marker = HistoryMarker(mound ? "HistoryMound" : "HistoryOpponent",
+                    encounter.name, encounter.cell, scene, parent);
+                if (mound)
+                {
+                    var pos = encounter.marker.localPosition;
+                    encounter.marker.localPosition = new Vector3(pos.x, .52f, pos.z);
+                }
+            }
+
+            if (stage.history.talk != null && !string.IsNullOrEmpty(stage.history.talk.name))
+            {
+                history.talk = stage.history.talk;
+                history.speaker = HistoryMarker("HistoryGuide", history.talk.name, history.talk.cell, scene, parent);
+                history.eventPrefab = history.talk.prefab == "senshindo"
+                    ? ReadHistoryPrefab("Senshindo")
+                    : AssetDatabase.LoadAssetAtPath<GameObject>(history.talk.prefab);
+                if (history.eventPrefab == null)
+                    throw new InvalidOperationException("Prefab missing: " + history.talk.prefab);
+                history.talkRoute = Route(spec, history.talk.destination);
+            }
+            foreach (var item in stage.history.decorations)
+                AddDecoration(item, parent, accent);
+            player.history = history;
+        }
+
+        private static void AddDecoration(HistoryDecoration item, Transform parent, Material accent)
+        {
+            var point = new Vector3(item.cell[0] * 2f, 0f, -item.cell[1] * 2f);
+            switch (item.kind)
+            {
+                case "banner":
+                    Geometry(PrimitiveType.Cylinder, "BannerPole", parent, point + Vector3.up * 1.2f,
+                        new Vector3(.13f, 1.2f, .13f), accent, false);
+                    Geometry(PrimitiveType.Cube, "Pennant", parent, point + new Vector3(.38f, 1.9f, 0f),
+                        new Vector3(.78f, .65f, .09f), accent, false);
+                    break;
+                case "grave":
+                    Geometry(PrimitiveType.Cylinder, "SmallMound", parent, point + Vector3.up * .24f,
+                        new Vector3(1.27f, .24f, 1.27f), accent, false);
+                    break;
+                case "stone":
+                    Geometry(PrimitiveType.Sphere, "Rock", parent, point + Vector3.up * .38f,
+                        new Vector3(1.3f, 1.05f, .82f), accent, false);
+                    break;
+                case "lantern":
+                    Geometry(PrimitiveType.Cylinder, "LanternPost", parent, point + Vector3.up * .56f,
+                        new Vector3(.17f, .56f, .17f), accent, false);
+                    Geometry(PrimitiveType.Cube, "Lantern", parent, point + Vector3.up * 1.2f,
+                        new Vector3(.49f, .4f, .49f), accent, false);
+                    break;
+            }
+        }
+
+        private static Transform HistoryMarker(string prefab, string displayName, int[] cell, Scene scene, Transform parent)
+        {
+            var obj = (GameObject)PrefabUtility.InstantiatePrefab(ReadHistoryPrefab(prefab), scene);
+            obj.name = displayName;
+            obj.transform.SetParent(parent, false);
+            obj.transform.localPosition = new Vector3(cell[0] * 2f, .97f, -cell[1] * 2f);
+            return obj.transform;
+        }
+
+        private static GameObject ReadHistoryPrefab(string name)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "/" + name + ".prefab");
+            if (prefab == null)
+                throw new InvalidOperationException("Prefab missing: " + name);
+            return prefab;
+        }
+    }
+}
+#endif

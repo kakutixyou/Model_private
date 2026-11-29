@@ -1,0 +1,297 @@
+{
+  "schema": "to.unity.stages.v1",
+  "mode": "history_encounters",
+  "title": "時の回廊",
+  "title_reading": "トキノカイロウ",
+  "mechanics": [
+    "地域別のターン制バトル",
+    "話しかけると展示用の建物を置き別の地域に移動"
+  ],
+  "stages": [
+    {
+      "id": "plaza",
+      "name": "広場",
+      "grid": [
+        "##############",
+        "#............#",
+        "#............#",
+        "#S.........G.#",
+        "#............#",
+        "#............#",
+        "##############"
+      ],
+      "history": {
+        "theme": "plaza",
+        "exits": [
+          "tombs",
+          "battlefield",
+          "cave"
+        ],
+        "encounters": [
+          {
+            "id": "naka",
+            "name": "中大兄皇子",
+            "cell": [
+              6,
+              2
+            ],
+            "hp": 56,
+            "moves": [
+              {
+                "damage": 9,
+                "text": "連続で攻めてくる！"
+              }
+            ]
+          },
+          {
+            "id": "inukai",
+            "name": "犬養毅",
+            "cell": [
+              2,
+              5
+            ],
+            "hp": 30,
+            "zero_hp_turn": 1,
+            "moves": [
+              {
+                "damage": 4,
+                "text": "構えを取った。"
+              }
+            ]
+          }
+        ],
+        "decorations": [
+          {
+            "kind": "lantern",
+            "cell": [
+              9,
+              2
+            ]
+          },
+          {
+            "kind": "lantern",
+            "cell": [
+              9,
+              4
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "tombs",
+      "name": "古墳群",
+      "grid": [
+        "##############",
+        "#...........G#",
+        "#.....##.....#",
+        "#S....##.....#",
+        "#............#",
+        "#............#",
+        "##############"
+      ],
+      "history": {
+        "theme": "tombs",
+        "exits": [
+          "plaza"
+        ],
+        "encounters": [
+          {
+            "id": "himiko",
+            "name": "卑弥呼",
+            "cell": [
+              5,
+              2
+            ],
+            "hp": 42,
+            "moves": [
+              {
+                "damage": 5,
+                "text": "小さな光が迫る。"
+              },
+              {
+                "damage": 7,
+                "text": "光が強まった。"
+              }
+            ]
+          },
+          {
+            "id": "tatetsuki",
+            "name": "楯築墳丘墓",
+            "cell": [
+              10,
+              4
+            ],
+            "hp": 160,
+            "moves": [
+              {
+                "damage": 3,
+                "text": "石の響きが広がる。"
+              },
+              {
+                "damage": 0,
+                "text": "重い石が静止した。"
+              }
+            ],
+            "appearance": "mound"
+          }
+        ],
+        "decorations": [
+          {
+            "kind": "grave",
+            "cell": [
+              3,
+              2
+            ]
+          },
+          {
+            "kind": "grave",
+            "cell": [
+              3,
+              4
+            ]
+          },
+          {
+            "kind": "grave",
+            "cell": [
+              9,
+              2
+            ]
+          },
+          {
+            "kind": "grave",
+            "cell": [
+              11,
+              5
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "battlefield",
+      "name": "戦場跡",
+      "grid": [
+        "################",
+        "#.............G#",
+        "#...##...##....#",
+        "#S.............#",
+        "#...##...##....#",
+        "#..............#",
+        "################"
+      ],
+      "history": {
+        "theme": "battlefield",
+        "exits": [
+          "plaza"
+        ],
+        "encounters": [
+          {
+            "id": "takauji",
+            "name": "足利尊氏",
+            "cell": [
+              11,
+              3
+            ],
+            "hp": 93,
+            "moves": [
+              {
+                "damage": 11,
+                "text": "強い攻撃が来る。"
+              },
+              {
+                "damage": 5,
+                "text": "次の一手を構えている。"
+              },
+              {
+                "damage": 18,
+                "text": "渾身の一撃！"
+              }
+            ]
+          }
+        ],
+        "decorations": [
+          {
+            "kind": "banner",
+            "cell": [
+              4,
+              3
+            ]
+          },
+          {
+            "kind": "banner",
+            "cell": [
+              10,
+              3
+            ]
+          },
+          {
+            "kind": "banner",
+            "cell": [
+              12,
+              4
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "cave",
+      "name": "静かな洞窟",
+      "grid": [
+        "##############",
+        "#...........G#",
+        "#.###...###..#",
+        "#S...........#",
+        "#....##......#",
+        "#............#",
+        "##############"
+      ],
+      "history": {
+        "theme": "cave",
+        "exits": [
+          "plaza"
+        ],
+        "encounters": [],
+        "talk": {
+          "name": "大塩平八郎",
+          "cell": [
+            4,
+            3
+          ],
+          "message": "テストコメント",
+          "prefab": "senshindo",
+          "spawn_cell": [
+            8,
+            3
+          ],
+          "destination": "plaza",
+          "delay_seconds": 1.5
+        },
+        "decorations": [
+          {
+            "kind": "stone",
+            "cell": [
+              7,
+              2
+            ]
+          },
+          {
+            "kind": "stone",
+            "cell": [
+              9,
+              4
+            ]
+          },
+          {
+            "kind": "stone",
+            "cell": [
+              5,
+              5
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

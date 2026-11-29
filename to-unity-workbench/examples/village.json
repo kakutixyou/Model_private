@@ -1,0 +1,38 @@
+{
+  "schema": "to.unity.stages.v1",
+  "mode": "village_creatures",
+  "title": "星つぎの庭",
+  "title_reading": "ホシツギノニワ",
+  "characters": [
+    {"name": "Nibbud", "reading": "ニブバド"},
+    {"name": "Mosscar", "reading": "モスカー"},
+    {"name": "Lumenkit", "reading": "ルーメンキット"}
+  ],
+  "mechanics": ["畑で育てた実を使うターン制の共鳴勝負", "仲間にした生き物と次の地区に進む"],
+  "stages": [
+    {"id": "orchard", "name": "Seed Lantern Orchard", "creature": "Nibbud", "grid": [
+      "############",
+      "#S..V...P..#",
+      "#..*..P....#",
+      "#......#...#",
+      "#..M.....G.#",
+      "############"
+    ]},
+    {"id": "pools", "name": "Mosswater Pools", "creature": "Mosscar", "grid": [
+      "#############",
+      "#S.V...P....#",
+      "#..#..*...#.#",
+      "#.....P..M..#",
+      "#...X.....G.#",
+      "#############"
+    ]},
+    {"id": "ridge", "name": "Sky Orchard Ridge", "creature": "Lumenkit", "grid": [
+      "##############",
+      "#S..V......*.#",
+      "#..P..###....#",
+      "#......M...P.#",
+      "#...C......G.#",
+      "##############"
+    ]}
+  ]
+}

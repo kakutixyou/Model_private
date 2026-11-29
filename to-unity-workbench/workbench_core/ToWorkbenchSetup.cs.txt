@@ -1,0 +1,96 @@
+#if UNITY_EDITOR
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace __NAMESPACE__.EditorTools
+{
+    public static class ToWorkbenchSetup
+    {
+        private const string Root = "Assets/ToUnityWorkbench";
+        private const string Demo = Root + "/Demo";
+        private const string ScenePath = Demo + "/WorkbenchDemo.unity";
+
+        [MenuItem("Tools/To/Workbench/サンプルシーンを開く・生成する")]
+        public static void OpenOrCreate()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null)
+            {
+                EditorSceneManager.OpenScene(ScenePath);
+                return;
+            }
+            CreateDemo();
+        }
+
+        // Entry point for Unity -batchmode -executeMethod.
+        public static void CreateDemo()
+        {
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null)
+            {
+                Debug.Log("[To Workbench] Existing scene: " + ScenePath);
+                return;
+            }
+
+            // Never reuse an incomplete or user-created output folder.
+            if (Directory.Exists(Demo) || File.Exists(Demo) || File.Exists(Demo + ".meta"))
+                throw new InvalidOperationException("Output already exists: " + Demo);
+
+            var previous = SceneManager.GetActiveScene();
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Additive);
+            bool createdFolder = false;
+            try
+            {
+                if (!SceneManager.SetActiveScene(scene))
+                    throw new InvalidOperationException("Could not activate the demo scene.");
+
+                string demoGuid = AssetDatabase.CreateFolder(Root, "Demo");
+                createdFolder = AssetDatabase.GUIDToAssetPath(demoGuid) == Demo;
+                if (!createdFolder)
+                    throw new IOException("Could not create " + Demo);
+                string prefabGuid = AssetDatabase.CreateFolder(Demo, "Prefabs");
+                if (AssetDatabase.GUIDToAssetPath(prefabGuid) != Demo + "/Prefabs")
+                    throw new IOException("Could not create the Prefabs folder.");
+
+                __SETUP__.QuickSetup(Demo + "/Prefabs");
+                ConfigureCamera(scene);
+
+                if (!EditorSceneManager.SaveScene(scene, ScenePath))
+                    throw new IOException("Could not save " + ScenePath);
+                AssetDatabase.SaveAssets();
+                Debug.Log("[To Workbench] Saved scene: " + ScenePath);
+            }
+            catch
+            {
+                if (previous.IsValid() && previous.isLoaded)
+                    SceneManager.SetActiveScene(previous);
+                EditorSceneManager.CloseScene(scene, true);
+                if (createdFolder)
+                    AssetDatabase.DeleteAsset(Demo);
+                throw;
+            }
+
+            if (!Application.isBatchMode)
+                EditorSceneManager.OpenScene(ScenePath);
+        }
+
+        private static void ConfigureCamera(Scene scene)
+        {
+            foreach (var obj in scene.GetRootGameObjects())
+            {
+                if (!obj.TryGetComponent<Camera>(out var camera)) continue;
+                camera.orthographic = true;
+                camera.orthographicSize = __SIZE__f;
+                camera.transform.SetPositionAndRotation(
+                    new Vector3(__POSITION__), Quaternion.Euler(__ROTATION__));
+                __FOLLOW__
+                return;
+            }
+            throw new InvalidOperationException("The default demo camera was missing.");
+        }
+    }
+}
+#endif

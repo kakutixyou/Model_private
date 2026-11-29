@@ -1,0 +1,311 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+
+namespace __NAMESPACE__.EditorTools
+{
+    public static partial class ToWorkbenchSetup
+    {
+        private const string Root = "Assets/ToUnityWorkbench";
+        private const string Demo = Root + "/Demo";
+        private const string Stages = Demo + "/Stages";
+        private const string Prefabs = Demo + "/Prefabs";
+        private const string Materials = Demo + "/Materials";
+
+        [Serializable] private sealed class Spec { public Stage[] stages; public string mode; }
+        [Serializable]
+        private sealed class Stage
+        {
+            public string id;
+            public string name;
+            public string[] grid;
+            public string creature;
+#if TO_HISTORY
+            public AreaHistory history;
+#endif
+        }
+
+        [MenuItem("Tools/To/Workbench/ステージを生成して開く")]
+        public static void OpenOrCreate()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            CreateDemo();
+            EditorSceneManager.OpenScene(ScenePath(ReadSpec().stages[0]));
+        }
+
+        public static void CreateDemo()
+        {
+            var spec = ReadSpec();
+            if (spec.stages.All(stage => AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath(stage)) != null))
+                return;
+            if (Directory.Exists(Demo) || File.Exists(Demo) || File.Exists(Demo + ".meta"))
+                throw new IOException("Incomplete demo folder already exists: " + Demo);
+
+            bool createdDemo = false;
+            var active = SceneManager.GetActiveScene();
+            try
+            {
+                MakeFolder(Root, "Demo");
+                createdDemo = true;
+                MakeFolder(Demo, "Stages");
+                MakeFolder(Demo, "Prefabs");
+                MakeFolder(Demo, "Materials");
+
+                var floor = MaterialAsset("Floor", new Color(0.20f, 0.27f, 0.33f));
+                var wall = MaterialAsset("Wall", new Color(0.37f, 0.44f, 0.57f));
+                var prefabs = CreatePrefabs(spec.mode == "village_creatures");
+#if TO_HISTORY
+                CreateHistoryPrefabs();
+#endif
+                for (int i = 0; i < spec.stages.Length; i++)
+                    CreateStage(spec, i, floor, wall, prefabs);
+                AssetDatabase.SaveAssets();
+                Debug.Log($"[To Workbench] Saved {spec.stages.Length} stages into {Stages}");
+            }
+            catch
+            {
+                if (createdDemo) AssetDatabase.DeleteAsset(Demo);
+                throw;
+            }
+            finally
+            {
+                if (active.IsValid() && active.isLoaded)
+                    SceneManager.SetActiveScene(active);
+            }
+        }
+
+        [MenuItem("Tools/To/Workbench/Windows試作ビルド")]
+        public static void BuildWindows()
+        {
+            var scenes = ReadSpec().stages.Select(ScenePath).ToArray();
+            if (scenes.Any(path => AssetDatabase.LoadAssetAtPath<SceneAsset>(path) == null))
+                throw new InvalidOperationException("Generate stages before building.");
+            if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64))
+                throw new InvalidOperationException("Windows build support is not installed.");
+            string parent = EditorUtility.OpenFolderPanel("試作ビルドの保存先", "", "");
+            if (string.IsNullOrEmpty(parent)) return;
+
+            string output = Path.Combine(parent, "ToStageBuild-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+            Directory.CreateDirectory(output);
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = scenes,
+                locationPathName = Path.Combine(output, "ToStagePrototype.exe"),
+                target = BuildTarget.StandaloneWindows64,
+                options = BuildOptions.None
+            });
+            if (report.summary.result != BuildResult.Succeeded)
+                throw new InvalidOperationException("Windows build failed: " + report.summary.result);
+            Debug.Log("[To Workbench] Build saved to " + output);
+        }
+
+        private static Spec ReadSpec()
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<TextAsset>(Root + "/Data/Stages.json");
+            var spec = asset == null ? null : JsonUtility.FromJson<Spec>(asset.text);
+            if (spec == null || spec.stages == null || spec.stages.Length == 0)
+                throw new InvalidOperationException("Stages.json is missing or invalid.");
+            return spec;
+        }
+
+        private static void MakeFolder(string parent, string name)
+        {
+            if (AssetDatabase.GUIDToAssetPath(AssetDatabase.CreateFolder(parent, name)) != parent + "/" + name)
+                throw new IOException("Could not create " + parent + "/" + name);
+        }
+
+        private static string ScenePath(Stage stage) => Stages + "/" + stage.id + ".unity";
+
+        private static Material MaterialAsset(string name, Color color)
+        {
+            var pipeline = GraphicsSettings.currentRenderPipeline;
+            bool hdrp = pipeline != null && pipeline.GetType().Name.Contains("HDRender");
+            string shaderName = pipeline == null ? "Standard"
+                : hdrp ? "HDRP/Lit" : "Universal Render Pipeline/Lit";
+            var shader = Shader.Find(shaderName);
+            if (shader == null) throw new InvalidOperationException("Shader missing: " + shaderName);
+            var material = new Material(shader) { color = color };
+            AssetDatabase.CreateAsset(material, Materials + "/" + name + ".mat");
+            return material;
+        }
+
+        private static Dictionary<char, GameObject> CreatePrefabs(bool village)
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            try
+            {
+                if (!SceneManager.SetActiveScene(scene))
+                    throw new InvalidOperationException("Could not activate the prefab preview scene.");
+                var result = new Dictionary<char, GameObject>();
+                var player = new GameObject("SamplePlayer");
+                var body = Geometry(PrimitiveType.Capsule, "Body", player.transform, Vector3.zero,
+                    new Vector3(0.70f, 0.88f, 0.70f), MaterialAsset("Player", new Color(0.24f, 0.76f, 0.96f)), false);
+                body.transform.localPosition = new Vector3(0f, -0.05f, 0f);
+                var motor = player.AddComponent<CharacterController>();
+                motor.height = 1.8f;
+                motor.radius = 0.34f;
+                motor.stepOffset = 0.23f;
+                player.AddComponent<ToStagePlayer>();
+                result.Add('S', SavePrefab(player));
+
+                result.Add('*', Marker("Collectible", PrimitiveType.Sphere, Vector3.one * 0.49f,
+                    MaterialAsset("Collectible", new Color(1f, 0.75f, 0.19f))));
+                result.Add('C', Marker("Checkpoint", PrimitiveType.Cylinder, new Vector3(1.1f, 0.08f, 1.1f),
+                    MaterialAsset("Checkpoint", new Color(0.46f, 0.83f, 0.53f))));
+                result.Add('X', Marker("Hazard", PrimitiveType.Cube, new Vector3(1.1f, 0.12f, 1.1f),
+                    MaterialAsset("Hazard", new Color(0.95f, 0.28f, 0.21f))));
+                result.Add('G', Marker("Exit", PrimitiveType.Cube, new Vector3(0.85f, 0.75f, 0.85f),
+                    MaterialAsset("Exit", new Color(0.75f, 0.48f, 1f))));
+                if (village)
+                {
+                    result.Add('V', Marker("Resident", PrimitiveType.Capsule, new Vector3(0.65f, 0.85f, 0.65f),
+                        MaterialAsset("Resident", new Color(0.93f, 0.56f, 0.35f))));
+                    result.Add('P', Marker("Garden", PrimitiveType.Cube, new Vector3(1.30f, 0.15f, 1.30f),
+                        MaterialAsset("Garden", new Color(0.56f, 0.32f, 0.17f))));
+                    result.Add('M', Marker("WildCreature", PrimitiveType.Sphere, new Vector3(0.81f, 0.54f, 0.70f),
+                        MaterialAsset("WildCreature", new Color(0.50f, 0.91f, 0.78f))));
+                }
+                return result;
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        private static GameObject Marker(string name, PrimitiveType type, Vector3 scale, Material material)
+            => SavePrefab(Geometry(type, name, null, Vector3.zero, scale, material, false));
+
+        private static GameObject SavePrefab(GameObject obj)
+        {
+            try
+            {
+                return PrefabUtility.SaveAsPrefabAsset(obj, Prefabs + "/" + obj.name + ".prefab")
+                    ?? throw new IOException("Prefab save failed: " + obj.name);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(obj);
+            }
+        }
+
+        private static GameObject Geometry(PrimitiveType type, string name, Transform parent, Vector3 position,
+            Vector3 scale, Material material, bool solid)
+        {
+            var obj = GameObject.CreatePrimitive(type);
+            obj.name = name;
+            if (parent != null) obj.transform.SetParent(parent, false);
+            obj.transform.localPosition = position;
+            obj.transform.localScale = scale;
+            obj.GetComponent<Renderer>().sharedMaterial = material;
+            if (!solid) UnityEngine.Object.DestroyImmediate(obj.GetComponent<Collider>());
+            return obj;
+        }
+
+        private static void CreateStage(Spec spec, int index, Material floor, Material wall,
+            Dictionary<char, GameObject> prefabs)
+        {
+            var stage = spec.stages[index];
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Additive);
+            try
+            {
+                if (!SceneManager.SetActiveScene(scene))
+                    throw new InvalidOperationException("Could not activate " + stage.id);
+                var stageRoot = new GameObject(stage.name);
+                int rows = stage.grid.Length;
+                int columns = stage.grid[0].Length;
+#if TO_HISTORY
+                (floor, wall) = HistoryPalette(stage);
+#endif
+                Geometry(PrimitiveType.Cube, "Ground", stageRoot.transform,
+                    new Vector3(columns - 1, -0.25f, 1 - rows), new Vector3(columns * 2f, 0.5f, rows * 2f), floor, true);
+
+                var pickups = new List<Transform>();
+                var checkpoints = new List<Transform>();
+                var hazards = new List<Transform>();
+                ToStagePlayer player = null;
+                Transform exit = null;
+                Transform resident = null;
+                Transform creature = null;
+                var gardens = new List<Transform>();
+                for (int z = 0; z < rows; z++)
+                {
+                    string row = stage.grid[z];
+                    for (int x = 0; x < columns; x++)
+                    {
+                        char tile = row[x];
+                        if (tile == '#')
+                        {
+                            int start = x;
+                            while (x + 1 < columns && row[x + 1] == '#') x++;
+                            Geometry(PrimitiveType.Cube, "Wall", stageRoot.transform,
+                                new Vector3(start + x, 0.75f, -z * 2f),
+                                new Vector3((x - start + 1) * 2f, 1.5f, 2f), wall, true);
+                        }
+                        else if (prefabs.TryGetValue(tile, out var prefab))
+                        {
+                            var obj = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+                            obj.transform.SetParent(stageRoot.transform, false);
+                            float height = tile == 'S' || tile == 'V' ? 0.97f
+                                : tile == '*' || tile == 'G' || tile == 'M' ? 0.46f : 0.09f;
+                            obj.transform.localPosition = new Vector3(x * 2f, height, -z * 2f);
+                            switch (tile)
+                            {
+                                case 'S': player = obj.GetComponent<ToStagePlayer>(); break;
+                                case '*': pickups.Add(obj.transform); break;
+                                case 'C': checkpoints.Add(obj.transform); break;
+                                case 'X': hazards.Add(obj.transform); break;
+                                case 'G': exit = obj.transform; break;
+                                case 'V': resident = obj.transform; break;
+                                case 'P': gardens.Add(obj.transform); break;
+                                case 'M': creature = obj.transform; break;
+                            }
+                        }
+                    }
+                }
+                var camera = scene.GetRootGameObjects().Select(obj => obj.GetComponent<Camera>()).First(value => value != null);
+                camera.orthographic = true;
+                camera.orthographicSize = 9f;
+                camera.transform.SetPositionAndRotation(player.transform.position + new Vector3(0f, 13f, -9f),
+                    Quaternion.Euler(55f, 0f, 0f));
+                player.viewer = camera;
+                player.collectibles = pickups.ToArray();
+                player.checkpoints = checkpoints.ToArray();
+                player.hazards = hazards.ToArray();
+                player.exit = exit;
+                player.stageNumber = $"{index + 1}/{spec.stages.Length}";
+                player.nextScenePath = index + 1 < spec.stages.Length ? ScenePath(spec.stages[index + 1]) : "";
+                player.nextSceneIndex = index + 1;
+                if (spec.mode == "village_creatures")
+                {
+                    var life = player.gameObject.AddComponent<ToVillageLife>();
+                    life.areaId = stage.id;
+                    life.creatureName = stage.creature;
+                    life.resident = resident;
+                    life.creature = creature;
+                    life.gardens = gardens.ToArray();
+                    player.village = life;
+                }
+#if TO_HISTORY
+                ConfigureHistory(spec, stage, scene, stageRoot.transform, player, wall);
+#endif
+                PrefabUtility.RecordPrefabInstancePropertyModifications(player);
+                if (!EditorSceneManager.SaveScene(scene, ScenePath(stage)))
+                    throw new IOException("Could not save " + ScenePath(stage));
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+    }
+}
+#endif
