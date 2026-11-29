@@ -1,0 +1,94 @@
+{
+  "schema": "to.unity.content.v1",
+  "project": {
+    "title": "灯路のまち",
+    "mode": "3d",
+    "starting_scene": "entry"
+  },
+  "characters": [
+    {
+      "id": "noika",
+      "name": "ノイカ",
+      "stats": {
+        "hp": 120,
+        "mp": 30,
+        "attack": 18,
+        "defense": 14,
+        "speed": 11
+      },
+      "skills": ["light_slash"],
+      "equipment": {"weapon": "lantern_blade"},
+      "appearance": {
+        "model_asset": "Assets/Characters/Noika.prefab",
+        "animation_asset": "Assets/Characters/Noika.controller",
+        "animations": {"idle": "Idle", "walk": "Walk", "attack": "Attack"}
+      }
+    },
+    {
+      "id": "kana",
+      "name": "カナ",
+      "stats": {"hp": 90, "mp": 45, "attack": 12, "defense": 10, "speed": 16},
+      "skills": ["bond_signal"],
+      "equipment": {},
+      "appearance": {
+        "model_asset": "Assets/Characters/Kana.prefab",
+        "animation_asset": "Assets/Characters/Kana.controller",
+        "animations": {"idle": "Idle", "walk": "Walk", "attack": "Cast"}
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "recruit_kana",
+      "trigger": "use_skill",
+      "conditions": [{"type": "party_not_has", "character_id": "kana"}],
+      "actions": [{"type": "add_party_character", "character_id": "kana"}]
+    },
+    {
+      "id": "enter_true_ending",
+      "trigger": "quest_condition",
+      "conditions": [{"type": "flag_equals", "flag_id": "all_memories_found", "value": true}],
+      "actions": [{"type": "enter_ending", "ending_id": "true_ending"}]
+    },
+    {
+      "id": "road_encounter",
+      "trigger": "walk_steps",
+      "conditions": [],
+      "actions": [{
+        "type": "random_battle",
+        "battle": {
+          "enemies": [
+            {"enemy_id": "forest_slime", "weight": 70},
+            {"enemy_id": "lost_knight", "weight": 30}
+          ],
+          "base_chance_percent": 5,
+          "step_interval": 10,
+          "step_increase_percent": 4,
+          "heal_after_battle": false
+        }
+      }]
+    },
+    {
+      "id": "story_boss",
+      "trigger": "interact",
+      "conditions": [],
+      "actions": [{"type": "force_battle", "battle": {"enemies": [{"enemy_id": "guardian", "weight": 1}], "heal_after_battle": true}}]
+    }
+  ],
+  "stage": {
+    "width": 12,
+    "height": 8,
+    "background_asset": "Assets/Environment/ForestSkybox.mat",
+    "terrain_assets": {
+      "草地": "Assets/Environment/Grass.prefab",
+      "道": "Assets/Environment/Path.prefab",
+      "水": "Assets/Environment/Water.prefab",
+      "壁": "Assets/Environment/Rock.prefab"
+    },
+    "tiles": [
+      {"x": 0, "y": 0, "terrain": "草地", "asset": "Assets/Environment/Grass.prefab"},
+      {"x": 1, "y": 0, "terrain": "道", "asset": "Assets/Environment/Path.prefab"},
+      {"x": 2, "y": 0, "terrain": "水", "asset": "Assets/Environment/Water.prefab"}
+    ]
+  }
+}
