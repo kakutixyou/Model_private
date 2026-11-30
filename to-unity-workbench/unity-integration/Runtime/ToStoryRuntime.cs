@@ -11,129 +11,27 @@ namespace ToUnityWorkbench.Content
     [Serializable] public sealed class StoryCondition { public string type; public string flag_id; public bool value; }
     [Serializable] public sealed class StoryAction { public string type; public string character_id; public string flag_id; public bool value; public string ending_id; public string event_id; }
 
-    /// <summary>Minimal IMGUI dialogue runner. Story JSON is data; only explicit action types are allowed.</summary>
+    /// <summary>Simple dialogue and branching runner. Only explicitly allowed actions are executed.</summary>
     public sealed class ToStoryRuntime : MonoBehaviour
     {
         [SerializeField] private TextAsset storyJson;
-        [SerializeField] private bool showBuiltInDialogue = true;
+        [SerializeField] private ToContentRuntime contentRuntime;
+        [SerializeField] private bool showBuiltInDialogue=true;
         public Action<string> CharacterJoined;
         public Action<string> EndingRequested;
         public Action<string> EventRequested;
-        public readonly HashSet<string> Party = new HashSet<string>();
-        public readonly Dictionary<string, bool> Flags = new Dictionary<string, bool>();
-        private StoryProjectData data;
-        private StoryDefinition activeStory;
-        private StoryNode activeNode;
-        private string error;
-
-        private void Awake()
-        {
-            if (storyJson != null) Load(storyJson.text);
-        }
-
-        public bool Load(string json)
-        {
-            try { data = JsonUtility.FromJson<StoryProjectData>(json); }
-            catch (Exception exception) { error = exception.Message; return false; }
-            if (data == null || data.schema != "to.unity.story.v1" || data.stories == null)
-            { error = "Unsupported story schema (expected to.unity.story.v1)."; data = null; return false; }
-            error = null; return true;
-        }
-
-        public bool StartStory(string storyId)
-        {
-            if (data == null) { Debug.LogWarning("[To Story] Load a valid story JSON first.", this); return false; }
-            foreach (var story in data.stories)
-            {
-                if (story == null || story.id != storyId) continue;
-                activeStory = story; activeNode = FindNode(story, story.start_node);
-                if (activeNode == null) { Debug.LogError("[To Story] Start node is missing: " + story.start_node, this); activeStory = null; return false; }
-                RunActions(activeNode.actions); return true;
-            }
-            Debug.LogWarning("[To Story] Unknown story ID: " + storyId, this); return false;
-        }
-
-        public bool TriggerEvent(string eventId)
-        {
-            if (activeStory == null || string.IsNullOrEmpty(eventId)) return false;
-            foreach (var action in activeNode.actions ?? new StoryAction[0])
-                if (action != null && action.type == "call_event" && action.event_id == eventId) return true;
-            if (EventRequested != null) EventRequested.Invoke(eventId);
-            return true;
-        }
-
-        public void Advance()
-        {
-            if (activeStory == null || activeNode == null) return;
-            if (activeNode.choices != null && activeNode.choices.Length > 0) return;
-            activeNode = null; activeStory = null;
-        }
-
-        public bool Choose(int index)
-        {
-            if (activeNode == null || activeNode.choices == null || index < 0 || index >= activeNode.choices.Length) return false;
-            var choice = activeNode.choices[index];
-            if (!ConditionsPass(choice.conditions)) return false;
-            RunActions(choice.actions);
-            var next = FindNode(activeStory, choice.next_node);
-            if (next == null) { Debug.LogError("[To Story] Choice destination is missing: " + choice.next_node, this); return false; }
-            activeNode = next; RunActions(activeNode.actions); return true;
-        }
-
-        private void OnGUI()
-        {
-            if (activeStory == null || activeNode == null || !showBuiltInDialogue) return;
-            float width = Mathf.Min(Screen.width - 40, 760); var rect = new Rect((Screen.width-width)/2, Screen.height-230, width, 200);
-            GUILayout.BeginArea(rect, GUI.skin.box); GUILayout.Label(string.IsNullOrEmpty(activeNode.speaker) ? activeStory.title : activeNode.speaker, GUI.skin.label);
-            GUILayout.Label(activeNode.text, GUILayout.MinHeight(70));
-            if (activeNode.choices != null && activeNode.choices.Length > 0)
-            {
-                for (int i=0; i<activeNode.choices.Length; i++)
-                {
-                    var choice = activeNode.choices[i];
-                    if (choice != null && ConditionsPass(choice.conditions) && GUILayout.Button(choice.label)) Choose(i);
-                }
-            }
-            else if (GUILayout.Button("次へ")) Advance();
-            GUILayout.EndArea();
-        }
-
-        private bool ConditionsPass(StoryCondition[] conditions)
-        {
-            if (conditions == null) return true;
-            foreach (var condition in conditions)
-            {
-                if (condition == null) continue;
-                if (condition.type == "flag_equals")
-                { bool actual; if (!Flags.TryGetValue(condition.flag_id ?? "", out actual) || actual != condition.value) return false; }
-                else { Debug.LogWarning("[To Story] Unsupported condition: " + condition.type, this); return false; }
-            }
-            return true;
-        }
-
-        private void RunActions(StoryAction[] actions)
-        {
-            if (actions == null) return;
-            foreach (var action in actions)
-            {
-                if (action == null) continue;
-                switch (action.type)
-                {
-                    case "set_flag": Flags[action.flag_id ?? ""] = action.value; break;
-                    case "add_party_character": Party.Add(action.character_id); if (CharacterJoined != null) CharacterJoined.Invoke(action.character_id); break;
-                    case "remove_party_character": Party.Remove(action.character_id); break;
-                    case "enter_ending": if (EndingRequested != null) EndingRequested.Invoke(action.ending_id); break;
-                    case "call_event": if (EventRequested != null) EventRequested.Invoke(action.event_id); break;
-                    default: Debug.LogWarning("[To Story] Unsupported action: " + action.type, this); break;
-                }
-            }
-        }
-
-        private static StoryNode FindNode(StoryDefinition story, string id)
-        {
-            if (story == null || story.nodes == null) return null;
-            foreach (var node in story.nodes) if (node != null && node.id == id) return node;
-            return null;
-        }
+        public readonly HashSet<string> Party=new HashSet<string>();
+        public readonly Dictionary<string,bool> Flags=new Dictionary<string,bool>();
+        private StoryProjectData data; private StoryDefinition activeStory; private StoryNode activeNode;
+        private void Awake(){if(storyJson!=null)Load(storyJson.text);}
+        public bool Load(string json){try{data=JsonUtility.FromJson<StoryProjectData>(json);}catch(Exception e){Debug.LogError("[To Story] JSON parse failed: "+e.Message,this);return false;}if(data==null||data.schema!="to.unity.story.v1"||data.stories==null){Debug.LogError("[To Story] Unsupported story schema.",this);data=null;return false;}return true;}
+        public bool StartStory(string storyId){if(data==null)return false;foreach(var s in data.stories)if(s!=null&&s.id==storyId){activeStory=s;activeNode=FindNode(s,s.start_node);if(activeNode==null){activeStory=null;return false;}RunActions(activeNode.actions);return true;}Debug.LogWarning("[To Story] Unknown story ID: "+storyId,this);return false;}
+        public bool TriggerEvent(string eventId){if(string.IsNullOrEmpty(eventId))return false;if(contentRuntime!=null)return contentRuntime.TriggerEvent(eventId);if(EventRequested!=null){EventRequested.Invoke(eventId);return true;}Debug.LogWarning("[To Story] No event runtime is connected for "+eventId,this);return false;}
+        public void Advance(){if(activeNode==null||activeNode.choices!=null&&activeNode.choices.Length>0)return;activeNode=null;activeStory=null;}
+        public bool Choose(int index){if(activeNode==null||activeNode.choices==null||index<0||index>=activeNode.choices.Length)return false;var c=activeNode.choices[index];if(!ConditionsPass(c.conditions))return false;RunActions(c.actions);var next=FindNode(activeStory,c.next_node);if(next==null){Debug.LogError("[To Story] Missing node: "+c.next_node,this);return false;}activeNode=next;RunActions(activeNode.actions);return true;}
+        private void OnGUI(){if(activeStory==null||activeNode==null||!showBuiltInDialogue)return;float width=Mathf.Min(Screen.width-40,760);GUILayout.BeginArea(new Rect((Screen.width-width)/2,Screen.height-230,width,200),GUI.skin.box);GUILayout.Label(string.IsNullOrEmpty(activeNode.speaker)?activeStory.title:activeNode.speaker);GUILayout.Label(activeNode.text,GUILayout.MinHeight(70));if(activeNode.choices!=null&&activeNode.choices.Length>0){for(int i=0;i<activeNode.choices.Length;i++){var c=activeNode.choices[i];if(c!=null&&ConditionsPass(c.conditions)&&GUILayout.Button(c.label))Choose(i);}}else if(GUILayout.Button("次へ"))Advance();GUILayout.EndArea();}
+        private bool ConditionsPass(StoryCondition[] conditions){if(conditions==null)return true;foreach(var c in conditions){if(c==null)continue;if(c.type!="flag_equals"){Debug.LogWarning("[To Story] Unsupported condition: "+c.type,this);return false;}bool actual;if(!Flags.TryGetValue(c.flag_id??"",out actual)||actual!=c.value)return false;}return true;}
+        private void RunActions(StoryAction[] actions){if(actions==null)return;foreach(var a in actions){if(a==null)continue;switch(a.type){case "set_flag":Flags[a.flag_id??""]=a.value;break;case "add_party_character":if(Party.Add(a.character_id)&&CharacterJoined!=null)CharacterJoined.Invoke(a.character_id);break;case "remove_party_character":Party.Remove(a.character_id);break;case "enter_ending":if(EndingRequested!=null)EndingRequested.Invoke(a.ending_id);break;case "call_event":TriggerEvent(a.event_id);break;default:Debug.LogWarning("[To Story] Unsupported action: "+a.type,this);break;}}}
+        private static StoryNode FindNode(StoryDefinition s,string id){if(s!=null&&s.nodes!=null)foreach(var n in s.nodes)if(n!=null&&n.id==id)return n;return null;}
     }
 }
