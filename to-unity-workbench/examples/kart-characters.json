@@ -1,0 +1,33 @@
+{
+  "schema": "to.unity.kart.characters.v1",
+  "default_character_id": "mira",
+  "characters": [
+    {
+      "id": "mira",
+      "name": "ミラ",
+      "description": "初めてのレースにぴったりな、扱いやすいバランス型。ブーストとコーナリングを練習したい人におすすめ。",
+      "visual_asset": "Kart/Characters/Mira/Model",
+      "selection_image": "Kart/Characters/Mira/Portrait",
+      "unlock_reward_id": "",
+      "stats": {"max_speed": 28, "acceleration": 22, "handling": 70, "boost": 55}
+    },
+    {
+      "id": "goro",
+      "name": "ゴロウ",
+      "description": "最高速重視の重量級。直線で力を発揮する一方、加速と細かなコーナリングには工夫が必要。",
+      "visual_asset": "Kart/Characters/Goro/Model",
+      "selection_image": "Kart/Characters/Goro/Portrait",
+      "unlock_reward_id": "star_kart",
+      "stats": {"max_speed": 34, "acceleration": 16, "handling": 48, "boost": 60}
+    },
+    {
+      "id": "nene",
+      "name": "ネネ",
+      "description": "小回りと立ち上がりが得意な軽量級。連続カーブやアイテムBOXの多いコースに向いている。",
+      "visual_asset": "Kart/Characters/Nene/Model",
+      "selection_image": "Kart/Characters/Nene/Portrait",
+      "unlock_reward_id": "sunny_skin",
+      "stats": {"max_speed": 24, "acceleration": 31, "handling": 88, "boost": 48}
+    }
+  ]
+}
