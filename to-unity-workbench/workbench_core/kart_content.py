@@ -12,6 +12,11 @@ RESOURCE_PATH_PATTERN = re.compile(r"^[A-Za-z0-9_/-]+$")
 REWARD_TYPES = {"coins", "item", "kart", "skin"}
 EVENT_TRIGGERS = {"stage_clear", "reward_acquired", "stage_selected", "manual"}
 ACTION_TYPES = {"grant_reward", "play_ending", "return_to_title", "retry_stage", "next_stage", "unlock_stage"}
+DEFAULT_KART = {"max_speed": 28.0, "acceleration": 22.0, "turn_speed": 110.0,
+                "drift_turn_multiplier": 1.45, "drift_charge_threshold": 1.0,
+                "boost_speed_bonus": 12.0, "boost_duration": 1.5}
+DEFAULT_RACE = {"total_laps": 3, "checkpoint_count": 3}
+DEFAULT_ITEM_BOX = {"rotate_speed": 90.0, "respawn_delay": 4.0, "grant_boost_duration": 2.0}
 
 
 def _label(value: Any, field: str, *, optional: bool = False) -> str:
@@ -37,12 +42,28 @@ def _resource_path(value: Any, field: str, *, optional: bool = True) -> str:
     return value
 
 
-def validate_kart_project(value: Any) -> dict[str, Any]:
-    """Return normalized kart project data or raise ValueError with a useful reason.
+def _settings(value: Any, defaults: dict[str, float | int], field: str,
+              integer_keys: set[str] | None = None) -> dict[str, float | int]:
+    if value is None:
+        value = {}
+    if not isinstance(value, dict):
+        raise ValueError(f"{field} must be an object")
+    result = {}
+    integer_keys = integer_keys or set()
+    for key, default in defaults.items():
+        number = value.get(key, default)
+        if isinstance(number, bool) or not isinstance(number, (int, float)):
+            raise ValueError(f"{field}.{key} must be a number")
+        if number <= 0 or number > 10000:
+            raise ValueError(f"{field}.{key} must be greater than 0 and at most 10000")
+        if key in integer_keys and type(number) is not int:
+            raise ValueError(f"{field}.{key} must be an integer")
+        result[key] = number
+    return result
 
-    Runtime events are allow-listed; this data format never evaluates code or arbitrary paths.
-    Image references are relative to a Unity Resources folder, e.g. UI/StageOne.
-    """
+
+def validate_kart_project(value: Any) -> dict[str, Any]:
+    """Normalize kart project data. Events/actions and Resources paths are allow-listed."""
     if not isinstance(value, dict) or value.get("schema") != SCHEMA:
         raise ValueError(f"schema must be {SCHEMA}")
     project = value.get("project")
@@ -54,6 +75,15 @@ def validate_kart_project(value: Any) -> dict[str, Any]:
             "title": _label(project.get("title"), "project.title"),
             "title_scene": _label(project.get("title_scene", "Title"), "project.title_scene"),
             "stage_select_scene": _label(project.get("stage_select_scene", "StageSelect"), "project.stage_select_scene"),
+        },
+        "kart": _settings(value.get("kart"), DEFAULT_KART, "kart"),
+        "race": _settings(value.get("race"), DEFAULT_RACE, "race", {"total_laps", "checkpoint_count"}),
+        "item_box": _settings(value.get("item_box"), DEFAULT_ITEM_BOX, "item_box"),
+        "images": {
+            "kart": _resource_path(value.get("images", {}).get("kart", ""), "images.kart")
+            if isinstance(value.get("images", {}), dict) else "",
+            "skin": _resource_path(value.get("images", {}).get("skin", ""), "images.skin")
+            if isinstance(value.get("images", {}), dict) else "",
         },
     }
 
@@ -68,20 +98,18 @@ def validate_kart_project(value: Any) -> dict[str, Any]:
         if sid in stage_ids:
             raise ValueError(f"duplicate stage ID: {sid}")
         stage_ids.add(sid)
+        rewards = stage.get("clear_reward_ids", [])
+        if not isinstance(rewards, list) or any(not isinstance(item, str) for item in rewards):
+            raise ValueError(f"stages[{index}].clear_reward_ids must be an array of reward IDs")
+        clear_event_id = stage.get("clear_event_id", "")
         normalized_stages.append({
             "id": sid,
             "name": _label(stage.get("name"), f"stages[{index}].name"),
             "scene_id": _label(stage.get("scene_id"), f"stages[{index}].scene_id"),
             "thumbnail": _resource_path(stage.get("thumbnail"), f"stages[{index}].thumbnail"),
-            "clear_reward_ids": stage.get("clear_reward_ids", []),
-            "clear_event_id": stage.get("clear_event_id", ""),
+            "clear_reward_ids": [_id(item, f"stages[{index}].clear_reward_ids") for item in rewards],
+            "clear_event_id": _id(clear_event_id, f"stages[{index}].clear_event_id") if clear_event_id else "",
         })
-        rewards = normalized_stages[-1]["clear_reward_ids"]
-        if not isinstance(rewards, list) or any(not isinstance(item, str) for item in rewards):
-            raise ValueError(f"stages[{index}].clear_reward_ids must be an array of reward IDs")
-        normalized_stages[-1]["clear_reward_ids"] = [_id(item, f"stages[{index}].clear_reward_ids") for item in rewards]
-        if normalized_stages[-1]["clear_event_id"]:
-            normalized_stages[-1]["clear_event_id"] = _id(normalized_stages[-1]["clear_event_id"], f"stages[{index}].clear_event_id")
     normalized["stages"] = normalized_stages
 
     rewards = value.get("rewards", [])

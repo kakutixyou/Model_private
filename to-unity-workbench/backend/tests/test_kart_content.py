@@ -19,6 +19,21 @@ class KartContentTests(unittest.TestCase):
         self.assertEqual(result["events"][2]["actions"][-1]["type"], "return_to_title")
         self.assertEqual(result["rewards"][0]["image"], "Kart/UI/Rewards/Coin")
 
+    def test_handling_race_and_item_box_settings_are_normalized(self) -> None:
+        result = validate_kart_project(self.project)
+        self.assertEqual(result["kart"]["max_speed"], 28.0)
+        self.assertEqual(result["race"]["total_laps"], 3)
+        self.assertEqual(result["item_box"]["grant_boost_duration"], 2.0)
+
+    def test_rejects_invalid_handling_values(self) -> None:
+        self.project["kart"]["acceleration"] = 0
+        with self.assertRaisesRegex(ValueError, "greater than 0"):
+            validate_kart_project(self.project)
+        self.project["kart"]["acceleration"] = 20
+        self.project["race"]["total_laps"] = 2.5
+        with self.assertRaisesRegex(ValueError, "must be an integer"):
+            validate_kart_project(self.project)
+
     def test_rejects_unknown_reward_reference(self) -> None:
         self.project["stages"][0]["clear_reward_ids"] = ["missing_reward"]
         with self.assertRaisesRegex(ValueError, "unknown rewards"):

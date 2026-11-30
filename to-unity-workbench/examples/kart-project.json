@@ -1,27 +1,13 @@
 {
   "schema": "to.unity.kart.v1",
-  "project": {
-    "title": "星屑カートツアー",
-    "title_scene": "Title",
-    "stage_select_scene": "StageSelect"
-  },
+  "project": {"title": "星屑カートツアー", "title_scene": "Title", "stage_select_scene": "StageSelect"},
+  "kart": {"max_speed": 28.0, "acceleration": 22.0, "turn_speed": 110.0, "drift_turn_multiplier": 1.45, "drift_charge_threshold": 1.0, "boost_speed_bonus": 12.0, "boost_duration": 1.5},
+  "race": {"total_laps": 3, "checkpoint_count": 3},
+  "item_box": {"rotate_speed": 90.0, "respawn_delay": 4.0, "grant_boost_duration": 2.0},
+  "images": {"kart": "Kart/UI/Karts/DefaultKart", "skin": "Kart/UI/Skins/Default"},
   "stages": [
-    {
-      "id": "sunny_loop",
-      "name": "ひだまりサーキット",
-      "scene_id": "SunnyLoop",
-      "thumbnail": "Kart/UI/Stages/SunnyLoop",
-      "clear_reward_ids": ["tour_coins_100", "sunny_skin"],
-      "clear_event_id": "sunny_clear"
-    },
-    {
-      "id": "night_bridge",
-      "name": "星明かりの橋",
-      "scene_id": "NightBridge",
-      "thumbnail": "Kart/UI/Stages/NightBridge",
-      "clear_reward_ids": ["tour_coins_250", "star_kart"],
-      "clear_event_id": "night_bridge_clear"
-    }
+    {"id": "sunny_loop", "name": "ひだまりサーキット", "scene_id": "SunnyLoop", "thumbnail": "Kart/UI/Stages/SunnyLoop", "clear_reward_ids": ["tour_coins_100", "sunny_skin"], "clear_event_id": "sunny_clear"},
+    {"id": "night_bridge", "name": "星明かりの橋", "scene_id": "NightBridge", "thumbnail": "Kart/UI/Stages/NightBridge", "clear_reward_ids": ["tour_coins_250", "star_kart"], "clear_event_id": "night_bridge_clear"}
   ],
   "rewards": [
     {"id": "tour_coins_100", "type": "coins", "name": "ツアーコイン 100枚", "amount": 100, "image": "Kart/UI/Rewards/Coin"},
@@ -31,26 +17,10 @@
     {"id": "turbo_item", "type": "item", "name": "ターボチケット", "amount": 1, "image": "Kart/UI/Items/TurboTicket"}
   ],
   "events": [
-    {"id": "sunny_clear", "name": "ひだまりサーキット クリア", "trigger": "stage_clear", "actions": [
-      {"type": "grant_reward", "reward_id": "tour_coins_100"},
-      {"type": "grant_reward", "reward_id": "sunny_skin"},
-      {"type": "unlock_stage", "target_id": "night_bridge"}
-    ]},
-    {"id": "night_bridge_clear", "name": "星明かりの橋 クリア", "trigger": "stage_clear", "actions": [
-      {"type": "grant_reward", "reward_id": "tour_coins_250"},
-      {"type": "grant_reward", "reward_id": "star_kart"},
-      {"type": "play_ending", "target_id": "tour_ending"}
-    ]},
-    {"id": "secret_reward", "name": "隠し報酬取得", "trigger": "reward_acquired", "actions": [
-      {"type": "grant_reward", "reward_id": "turbo_item"},
-      {"type": "play_ending", "target_id": "secret_ending"},
-      {"type": "return_to_title"}
-    ]},
-    {"id": "race_retry", "name": "レースをリトライ", "trigger": "manual", "actions": [
-      {"type": "retry_stage"}
-    ]},
-    {"id": "race_next_stage", "name": "次のステージへ", "trigger": "manual", "actions": [
-      {"type": "next_stage"}
-    ]}
+    {"id": "sunny_clear", "name": "ひだまりサーキット クリア", "trigger": "stage_clear", "actions": [{"type": "grant_reward", "reward_id": "tour_coins_100"}, {"type": "grant_reward", "reward_id": "sunny_skin"}, {"type": "unlock_stage", "target_id": "night_bridge"}]},
+    {"id": "night_bridge_clear", "name": "星明かりの橋 クリア", "trigger": "stage_clear", "actions": [{"type": "grant_reward", "reward_id": "tour_coins_250"}, {"type": "grant_reward", "reward_id": "star_kart"}, {"type": "play_ending", "target_id": "tour_ending"}]},
+    {"id": "secret_reward", "name": "隠し報酬取得", "trigger": "reward_acquired", "actions": [{"type": "grant_reward", "reward_id": "turbo_item"}, {"type": "play_ending", "target_id": "secret_ending"}, {"type": "return_to_title"}]},
+    {"id": "race_retry", "name": "レースをリトライ", "trigger": "manual", "actions": [{"type": "retry_stage"}]},
+    {"id": "race_next_stage", "name": "次のステージへ", "trigger": "manual", "actions": [{"type": "next_stage"}]}
   ]
 }
