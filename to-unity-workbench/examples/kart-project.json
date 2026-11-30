@@ -1,0 +1,56 @@
+{
+  "schema": "to.unity.kart.v1",
+  "project": {
+    "title": "星屑カートツアー",
+    "title_scene": "Title",
+    "stage_select_scene": "StageSelect"
+  },
+  "stages": [
+    {
+      "id": "sunny_loop",
+      "name": "ひだまりサーキット",
+      "scene_id": "SunnyLoop",
+      "thumbnail": "Kart/UI/Stages/SunnyLoop",
+      "clear_reward_ids": ["tour_coins_100", "sunny_skin"],
+      "clear_event_id": "sunny_clear"
+    },
+    {
+      "id": "night_bridge",
+      "name": "星明かりの橋",
+      "scene_id": "NightBridge",
+      "thumbnail": "Kart/UI/Stages/NightBridge",
+      "clear_reward_ids": ["tour_coins_250", "star_kart"],
+      "clear_event_id": "night_bridge_clear"
+    }
+  ],
+  "rewards": [
+    {"id": "tour_coins_100", "type": "coins", "name": "ツアーコイン 100枚", "amount": 100, "image": "Kart/UI/Rewards/Coin"},
+    {"id": "tour_coins_250", "type": "coins", "name": "ツアーコイン 250枚", "amount": 250, "image": "Kart/UI/Rewards/CoinBag"},
+    {"id": "sunny_skin", "type": "skin", "name": "サンシャインカラー", "amount": 0, "image": "Kart/UI/Skins/Sunshine"},
+    {"id": "star_kart", "type": "kart", "name": "スターカート", "amount": 0, "image": "Kart/UI/Karts/StarKart"},
+    {"id": "turbo_item", "type": "item", "name": "ターボチケット", "amount": 1, "image": "Kart/UI/Items/TurboTicket"}
+  ],
+  "events": [
+    {"id": "sunny_clear", "name": "ひだまりサーキット クリア", "trigger": "stage_clear", "actions": [
+      {"type": "grant_reward", "reward_id": "tour_coins_100"},
+      {"type": "grant_reward", "reward_id": "sunny_skin"},
+      {"type": "unlock_stage", "target_id": "night_bridge"}
+    ]},
+    {"id": "night_bridge_clear", "name": "星明かりの橋 クリア", "trigger": "stage_clear", "actions": [
+      {"type": "grant_reward", "reward_id": "tour_coins_250"},
+      {"type": "grant_reward", "reward_id": "star_kart"},
+      {"type": "play_ending", "target_id": "tour_ending"}
+    ]},
+    {"id": "secret_reward", "name": "隠し報酬取得", "trigger": "reward_acquired", "actions": [
+      {"type": "grant_reward", "reward_id": "turbo_item"},
+      {"type": "play_ending", "target_id": "secret_ending"},
+      {"type": "return_to_title"}
+    ]},
+    {"id": "race_retry", "name": "レースをリトライ", "trigger": "manual", "actions": [
+      {"type": "retry_stage"}
+    ]},
+    {"id": "race_next_stage", "name": "次のステージへ", "trigger": "manual", "actions": [
+      {"type": "next_stage"}
+    ]}
+  ]
+}
